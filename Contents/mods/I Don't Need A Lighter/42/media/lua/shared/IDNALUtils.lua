@@ -171,6 +171,29 @@ function IDNALDebugPrint(message)
 	print("[IDNAL DEBUG] " .. tostring(message))
 end
 
+-- B42: IsoStove:getObjectName() is overridden in Java to always return "Stove",
+-- so testing the object name cannot tell a real stove/oven apart from the small
+-- appliances that are also IsoStove objects. Toasters and coffee machines are
+-- created as IsoStove by CellLoader (the engine itself treats the "toaster" and
+-- "coffeemaker" container types as stoves), and their container type is what
+-- distinguishes them from a stove ("stove") or a microwave ("microwave").
+local IDNALSmallAppliances = {
+	toaster = true,
+	coffeemaker = true,
+}
+
+-- True for an IsoStove that is a real cook top (stove/oven), i.e. not a
+-- microwave and not a toaster/coffee machine. Container-less IsoStove objects
+-- are still accepted (some stoves have no primary container, see IsStoveLighting).
+local function IDNALIsCookingStove(obj)
+	if not instanceof(obj, 'IsoStove') then return false end
+	if obj:isMicrowave() then return false end
+	local container = obj:getContainer()
+	local containerType = container and container:getType() or nil
+	if containerType and IDNALSmallAppliances[containerType] then return false end
+	return true
+end
+
 -- Détection d'une source de chaleur valide (shared: loaded on client AND server)
 -- Durations are in cycles (1s = 50 cycles) for use by getDuration()
 function IDNALIsValidHeatSource(obj)
@@ -184,7 +207,7 @@ function IDNALIsValidHeatSource(obj)
 	if not powered and obj:getSquare() then
 		powered = obj:getSquare():haveElectricity()
 	end
-	if obj:getObjectName() == "Stove" and not (instanceof(obj, 'IsoStove') and obj:isMicrowave()) and powered then
+	if IDNALIsCookingStove(obj) and powered then
 		return {valid=true, duration=150, priority=1} -- 1 second
 	elseif obj:getObjectName() == "Fireplace" and obj:isLit() then
 		return {valid=true, duration=150, priority=2}

@@ -1,6 +1,7 @@
 -- Replace vanilla smoke menu logic with our own Fire Source check
 -- Smoke option should only be enabled if player has a Fire Source item in inventory or a valid heat source nearby
-require "shared/IDNALUtils"
+
+require "IDNALUtils"
 
 -- Recherche d'une source de chaleur autour du joueur (rayon 2)
 local function FindNearbyHeatSource(player)
